@@ -1,0 +1,9 @@
+name = "lean-weight-sync"
+version = "0.1.0"
+defaultTargets = ["WeightSync"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "WeightSync"
