@@ -1,0 +1,73 @@
+{
+  "format": "weight-sync-release-v1",
+  "world": 2,
+  "numTokens": 1,
+  "layers": [
+    {
+      "id": 0,
+      "width": 16,
+      "intermediate": 32,
+      "dtype": "F16"
+    },
+    {
+      "id": 1,
+      "width": 16,
+      "intermediate": 32,
+      "dtype": "F16"
+    }
+  ],
+  "releases": [
+    {
+      "version": 42,
+      "start": 0,
+      "stop": 1,
+      "label": 42,
+      "trainer": {
+        "layout": "split",
+        "files": [
+          {
+            "path": "model-00001-of-00004.safetensors",
+            "sha256": "f1edccd0da179bdbafc710840559c1b42ce59ce2aad9ba950e3434e22649f989"
+          },
+          {
+            "path": "model-00002-of-00004.safetensors",
+            "sha256": "6bb604ba76507b18b52208168c7fd182de2aa305e1d69e6eabd0dbb90e8838c2"
+          },
+          {
+            "path": "model-00003-of-00004.safetensors",
+            "sha256": "7a691a9c6728706434d5e6446df92e0a8f84509ef1d4015b4813a3f22c7810e5"
+          }
+        ]
+      },
+      "workers": [
+        {
+          "rank": 0,
+          "ack": 42,
+          "weights": {
+            "layout": "split",
+            "files": [
+              {
+                "path": "layers-tp0.safetensors",
+                "sha256": "1a3b6346c8ebb0f45b450184f106289cf556ae70cd4be0328a9175c96a56897c"
+              }
+            ]
+          }
+        },
+        {
+          "rank": 1,
+          "ack": 42,
+          "weights": {
+            "layout": "up_gate",
+            "files": [
+              {
+                "path": "layers-tp1.safetensors",
+                "sha256": "288a5880d8b8a1fcd4f7d7091ab70be38b620ed176d605644a084350de0d555a"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "probes": null
+}

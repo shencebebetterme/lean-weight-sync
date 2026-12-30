@@ -1,0 +1,84 @@
+{
+  "format": "weight-sync-release-v1",
+  "world": 2,
+  "numTokens": 5,
+  "layers": [
+    {
+      "id": 0,
+      "width": 4,
+      "intermediate": 8,
+      "dtype": "BF16"
+    }
+  ],
+  "releases": [
+    {
+      "version": 7,
+      "start": 0,
+      "stop": 4,
+      "label": 7,
+      "trainer": {
+        "layout": "split",
+        "files": [
+          "trainer-v7.safetensors"
+        ]
+      },
+      "workers": [
+        {
+          "rank": 0,
+          "ack": 7,
+          "weights": {
+            "layout": "gate_up",
+            "files": [
+              "tp0-v7.safetensors"
+            ]
+          }
+        },
+        {
+          "rank": 1,
+          "ack": 7,
+          "weights": {
+            "layout": "gate_up",
+            "files": [
+              "tp1-v7.safetensors"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "version": 8,
+      "start": 4,
+      "stop": 5,
+      "label": 8,
+      "trainer": {
+        "layout": "split",
+        "files": [
+          "trainer-v8.safetensors"
+        ]
+      },
+      "workers": [
+        {
+          "rank": 0,
+          "ack": 8,
+          "weights": {
+            "layout": "gate_up",
+            "files": [
+              "tp0-v8.safetensors"
+            ]
+          }
+        },
+        {
+          "rank": 1,
+          "ack": 8,
+          "weights": {
+            "layout": "gate_up",
+            "files": [
+              "tp1-v8.safetensors"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "probes": "probes-good.json"
+}

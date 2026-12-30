@@ -25,6 +25,21 @@ python3 -S scripts/closest.py --write "$d/Closest.lean"
 
 退出码 0 表示 Lean 确认满足规范，1 表示 Lean 确认存在反例，2 表示输入不符合要求、证书不匹配、文件出错或复验失败。`verified` 表示内核已完成验证，放行时要看 `accepted`。反例同样支持 `--write`，输出须为新文件。`--verify` 比较包含输入 SHA-256 的完整证书，只运行本地重新生成的源码。修改 JSON 空白也需要重新签发证书。
 
+## 接入自己的训练端和推理端快照
+
+[接入指南](docs/release.zh-CN.md)介绍如何从 HF 分片或 PyTorch 进程导出 safetensors。验收器逐字节比对指定层的 gate/up，支持独立矩阵和两种融合顺序，数据类型可用 BF16、FP16 和 FP32。发现错误时，同时给出全局坐标、物理行列和两个文件的字节偏移。默认用 Lean 核验扫描覆盖范围。小样本还可通过 `--inline` 将实际位模式交给内核，证明逐词一致或给出不相等的两个值。
+
+```sh
+lake build
+d=$(mktemp -d)
+python3 -S scripts/accept.py examples/release/good.json --inline --write "$d/good"
+python3 -S scripts/accept.py examples/release/good.json --inline --verify "$d/good"
+python3 -S scripts/accept.py examples/release/split.json
+python3 -S scripts/accept.py examples/release/bad.json --inline --write "$d/bad"  # 退出码 1
+```
+
+首例由训练端与 vLLM 驻留张量、独立的拷贝和前向日志重新生成[两次更新的记录](examples/good.json)。[F16 样例](examples/release/split.json)读取三个 HF 分片中的两层参数。可选的本地测试还会扫描整对 95 MiB 的 BF16 gate/up 权重，定位 rank 3 最末一个数上翻转的一位。
+
 ## 推理端实际装进去了哪些权重
 
 [采集器](scripts/capture.py) 在 Transformers 的 LlamaMLP 上对确定性的 BF16 参数执行真实 SGD 更新。两个本机 Gloo 进程广播版本号和 gate、up、down 三个投影。接收端将原版 [vLLM LlamaModel.load_weights](https://github.com/vllm-project/vllm/blob/ad7125a431e176d4161099480a66f0169609a690/vllm/model_executor/models/llama.py#L436) 绑定到只含一个真实 vLLM LlamaMLP 的模块上，配置 CPU 执行路径保留原始参数。采集器拦截 `aten.copy_` 的实际源、目标偏移和长度，在同步屏障后的前向传播中读回融合张量，并用单位基向量测量输出。
@@ -98,6 +113,7 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip check
 d=$(mktemp -d)
 .venv/bin/python scripts/capture.py "$d/run" --buckets "$d/run/buckets"
+.venv/bin/python scripts/capture_release.py "$d/run/release"
 diff -r examples "$d/run"
 ```
 
@@ -114,7 +130,7 @@ scripts/check.sh --upstream
 
 ## 验证边界
 
-* `scripts/check.sh` 构建 Lean，检查定理依赖并运行 `leanchecker`，测试证书篡改、畸形输入、布局变异、两次提交的所有合法交错顺序，以及小缓冲区逐字节对照。`--live` 额外逐字节对比八份新采集记录。`--upstream` 对分桶实验接入 verl，并重新采集全部四份计划。
+* `scripts/check.sh` 构建 Lean，检查定理依赖并运行 `leanchecker`，测试证书篡改、畸形输入、布局变异、两次提交的所有合法交错顺序，以及小缓冲区逐字节对照。`--live` 重新采集并逐字节对比全部样例，还在临时目录中验收大层。`--upstream` 对分桶实验接入 verl，并重新采集全部四份计划。
 * [类型定义](WeightSync/Trace.lean) 以自然数保存 16 位原始位模式。探针要求单位基输入精确返回对应列。版本号由实验程序传递。位置为合成输入序号，假设屏障后每批次有一份稳定快照。只认证 gate 和 up。BF16 算术、down 投影、训练收敛、实际采样和任意并发执行均在规范之外。
 * [解析器](scripts/model.py) 限制重放规模并生成封闭的 Lean 字面量。[计划解析器](scripts/preflight.py) 将约定的投影名称映射为层角色。Lean 用 `decide +kernel` 核实有类型的输入和诊断。采集、事件完整性、JSON 解释、角色映射和来源真实性仍需信任。摘要绑定输入字节与证书，不能证明输入来源真实。
 * 计划模型限于单缓冲区复用、紧密排列的正数 FP32 长度、单桶可容纳的完整张量、相邻 gate/up 以及在 up 回调时完成读取。不同数据类型、顺序、填充、持有时间、QKV、量化、CUDA 和 NCCL 需要独立证据。CLI 输入上限为 4 MiB JSON，另有各模式限制。计划最多包含 512 个张量、64 对 gate/up 和 16 对跨桶权重。

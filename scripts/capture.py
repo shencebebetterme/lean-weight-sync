@@ -197,7 +197,7 @@ def run(rank, out):
         need(reports["good"] == reports["bad"], "served MLP outputs differ")
 
 
-def worker(rank, store, out, buckets, verl):
+def worker(rank, store, out, buckets, verl, record=run):
     # Different local identifiers request vLLM's torch.distributed fallback
     # instead of the CPU-specific shared memory communicator.
     os.environ["VLLM_DIST_IDENT"] = f"weightsync-{rank}"
@@ -213,7 +213,7 @@ def worker(rank, store, out, buckets, verl):
         try:
             vd.initialize_model_parallel(tensor_model_parallel_size=WORLD, backend="gloo")
             need(vd.get_tensor_model_parallel_rank() == rank, "unexpected TP rank")
-            run(rank, out)
+            record(rank, out)
             if buckets is not None:
                 from capture_buckets import capture_deferred
                 if verl is None:

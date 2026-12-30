@@ -1,5 +1,5 @@
 import Lean
-import WeightSync
+import WeightSync.Materialized
 
 open Lean in
 run_cmd do
@@ -26,3 +26,10 @@ run_cmd do
 #print axioms WeightSync.Preflight.protected_iff
 #print axioms WeightSync.Preflight.layout_band
 #print axioms WeightSync.Preflight.excludes
+#print axioms WeightSync.Release.checked_iff
+#print axioms WeightSync.Release.reconstruct
+#print axioms WeightSync.Release.no_alias
+#print axioms WeightSync.Release.Materialized.exact_words
+#print axioms WeightSync.Release.Scan.Shown.different
+#print axioms WeightSync.Release.Bound.identifies
+#print axioms WeightSync.Release.Materialized.present

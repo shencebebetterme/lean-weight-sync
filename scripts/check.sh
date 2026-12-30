@@ -9,9 +9,11 @@ export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-4}"
 lake --wfail build
 lake env lean --trust=0 -DwarningAsError=true tests/Audit.lean
 lake env leanchecker --verbose WeightSync WeightSync.Trace WeightSync.Geometry WeightSync.Timeline \
-  WeightSync.Diagnostics WeightSync.Bucket WeightSync.Preflight WeightSync.Capacity
+  WeightSync.Diagnostics WeightSync.Bucket WeightSync.Preflight WeightSync.Capacity \
+  WeightSync.Release WeightSync.Materialized
 python3 -E -S tests/test_replay.py
 python3 -E -S tests/test_preflight.py
+python3 -E -S tests/test_release.py
 if (( $# == 1 )); then
     tmp=$(mktemp -d)
     trap 'rm -rf -- "$tmp"' EXIT
@@ -23,5 +25,8 @@ if (( $# == 1 )); then
         diff -r plans "$tmp/plans"
     fi
     "${PYTHON:-.venv/bin/python}" scripts/capture.py "$tmp/records" --buckets "$tmp/records/buckets" "${transport[@]}"
+    "${PYTHON:-.venv/bin/python}" scripts/capture_release.py "$tmp/records/release"
     diff -r examples "$tmp/records"
+    "${PYTHON:-.venv/bin/python}" scripts/capture_scale.py "$tmp/scale"
+    python3 -E -S tests/test_scale.py "$tmp/scale"
 fi

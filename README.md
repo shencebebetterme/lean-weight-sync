@@ -25,6 +25,21 @@ python3 -S scripts/closest.py --write "$d/Closest.lean"
 
 Exit 0 means Lean verified acceptance. Exit 1 means Lean verified a counterexample. Exit 2 covers malformed or unsupported data, proof mismatch, file errors and replay failure. A negative certificate can also be saved with `--write`. Use a fresh output path. `--verify` compares exact bytes, including an input SHA-256, and runs only locally regenerated source. Even JSON whitespace changes invalidate the old binding. `verified` describes successful kernel replay. Check `accepted` for the release decision.
 
+## Accept a checkpoint and live TP snapshots
+
+[Bring your own safetensors files](docs/release.md) from HF shards or PyTorch workers. The verifier compares every selected gate/up byte across split or fused BF16, FP16 and FP32 layouts. It returns the first wrong word with global and physical coordinates and file offsets. The default proof checks scan coverage. For small captures, `--inline` also proves equality of the actual words or identifies the unequal pair in the supplied arrays.
+
+```sh
+lake build
+d=$(mktemp -d)
+python3 -S scripts/accept.py examples/release/good.json --inline --write "$d/good"
+python3 -S scripts/accept.py examples/release/good.json --inline --verify "$d/good"
+python3 -S scripts/accept.py examples/release/split.json
+python3 -S scripts/accept.py examples/release/bad.json --inline --write "$d/bad"  # exit 1
+```
+
+The first case regenerates [the two-update recording](examples/good.json) from trainer and resident vLLM tensors plus separate copy and forward logs. The [F16 case](examples/release/split.json) reads three HF shards across two layers. The optional live test scans a full 95 MiB BF16 gate/up pair and detects a one-bit change in the last word of rank 3.
+
 ## What did the worker actually load?
 
 [The recorder](scripts/capture.py) takes real SGD steps on deterministic BF16 parameters of a Transformers LlamaMLP. It broadcasts the version and gate, up and down projections across two local Gloo processes. Each receiver runs the original [vLLM LlamaModel.load_weights](https://github.com/vllm-project/vllm/blob/ad7125a431e176d4161099480a66f0169609a690/vllm/model_executor/models/llama.py#L436) on a module containing one real vLLM LlamaMLP. The CPU dispatcher keeps the weight accessible. The experiment records `aten.copy_` source and destination offsets, reads back the fused tensor during the forward pass, and measures its outputs on basis vectors after a barrier.
@@ -98,6 +113,7 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip check
 d=$(mktemp -d)
 .venv/bin/python scripts/capture.py "$d/run" --buckets "$d/run/buckets"
+.venv/bin/python scripts/capture_release.py "$d/run/release"
 diff -r examples "$d/run"
 ```
 
@@ -114,7 +130,7 @@ scripts/check.sh --upstream
 
 ## Evidence boundary
 
-* `scripts/check.sh` builds Lean, audits project theorem dependencies, runs `leanchecker` and exercises certificates, tampering, malformed data, shape mutations, all admissible two-offer orderings and a per-byte packing oracle. `--live` adds eight byte-for-byte comparisons. `--upstream` uses verl for the bucket cases and also recaptures all four plans.
+* `scripts/check.sh` builds Lean, audits project theorem dependencies, runs `leanchecker` and exercises certificates, tampering, malformed data, shape mutations, all admissible two-offer orderings and a per-byte packing oracle. `--live` recaptures all examples byte for byte and exercises the large layer in temporary storage. `--upstream` uses verl for the bucket cases and also recaptures all four plans.
 * The [trace types](WeightSync/Trace.lean) use natural numbers for raw 16-bit words. Probes assume exact basis-column behavior. A label is the application version carried by the harness. Inputs model synthetic positions under a barrier, with one stable snapshot per batch. Only gate and up are certified. BF16 arithmetic, the down projection, training convergence, sampling and general concurrent execution are outside the specification.
 * The [parser](scripts/model.py) bounds replay size and generates closed Lean literals. The [plan parser](scripts/preflight.py) maps canonical projection names to layer roles. Lean checks those typed inputs and diagnostics with `decide +kernel`. Trust remains in measurement, event completeness, JSON interpretation, role mapping and provenance. A digest binds bytes to a certificate and cannot authenticate the original run.
 * The plan model assumes one reused slot, tightly packed positive FP32 sizes, whole tensors that each fit, adjacent gate/up and consumption by the up callback. Different dtype, order, padding, retention, QKV, quantization, CUDA and NCCL need separate evidence. The CLI accepts ≤ 4 MiB of JSON, with smaller per-profile limits including ≤ 512 plan tensors, ≤ 64 pairs and ≤ 16 cross-bucket pairs.

@@ -4,6 +4,7 @@ torchvision==0.26.0+cpu
 torchaudio==2.11.0+cpu
 transformers==4.57.3
 tokenizers==0.22.2
+safetensors==0.8.0
 numpy==2.4.6
 pyzmq==27.3.0
 vllm @ https://github.com/vllm-project/vllm/releases/download/v0.21.0/vllm-0.21.0%2Bcpu-cp38-abi3-manylinux_2_34_x86_64.whl#sha256=f7473fcd27cc13796e0f13ac79ee55185c283d8821d747d6c9515bef4e10be64

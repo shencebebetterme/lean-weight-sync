@@ -1,0 +1,105 @@
+{
+  "format": "weight-sync-release-v1",
+  "world": 2,
+  "numTokens": 5,
+  "layers": [
+    {
+      "id": 0,
+      "width": 4,
+      "intermediate": 8,
+      "dtype": "BF16"
+    }
+  ],
+  "releases": [
+    {
+      "version": 7,
+      "start": 0,
+      "stop": 4,
+      "label": 7,
+      "trainer": {
+        "layout": "split",
+        "files": [
+          {
+            "path": "trainer-v7.safetensors",
+            "sha256": "685b04e29e098858ddc7c0ff9b6bae187b9e81b03eb609f8e0f388af6de5c19a"
+          }
+        ]
+      },
+      "workers": [
+        {
+          "rank": 0,
+          "ack": 7,
+          "weights": {
+            "layout": "gate_up",
+            "files": [
+              {
+                "path": "tp0-v7.safetensors",
+                "sha256": "6a354e3eb250ccec141e82b55d1431d3f1ca9e3f1ddfc88e9e1638a0c3882f25"
+              }
+            ]
+          }
+        },
+        {
+          "rank": 1,
+          "ack": 7,
+          "weights": {
+            "layout": "gate_up",
+            "files": [
+              {
+                "path": "tp1-v7.safetensors",
+                "sha256": "735c0aaf24c688bcf7b404e2c48677fead13190f34a522b1e4e5d268d6d48fea"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "version": 8,
+      "start": 4,
+      "stop": 5,
+      "label": 8,
+      "trainer": {
+        "layout": "split",
+        "files": [
+          {
+            "path": "trainer-v8.safetensors",
+            "sha256": "4e2937458a2c9d74842739fd331f4aca0be7e0f82033ca0e7e253ec5fa6c314d"
+          }
+        ]
+      },
+      "workers": [
+        {
+          "rank": 0,
+          "ack": 8,
+          "weights": {
+            "layout": "gate_up",
+            "files": [
+              {
+                "path": "tp0-v8.safetensors",
+                "sha256": "8db4cfa84be523b579fe0f519074fb07f7ab96956d3cb2cb2c79bf20de4ce23d"
+              }
+            ]
+          }
+        },
+        {
+          "rank": 1,
+          "ack": 8,
+          "weights": {
+            "layout": "gate_up",
+            "files": [
+              {
+                "path": "tp1-v8.safetensors",
+                "sha256": "a061bee4b8b23a9a83195bf7f7e156bb0bc119f2a69a82a11957c47609460faa"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "probes": {
+    "path": "probes-good.json",
+    "sha256": "f487a3eb6ee745f5884fc31673fc3b777b7967866f0d22201c3bd05f11f799f3"
+  }
+}
